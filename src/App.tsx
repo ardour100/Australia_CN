@@ -6,7 +6,8 @@ function App() {
     <div className="app">
       <Book />
     </div>
-  )
+  );
 }
 
-export default App
+App.displayName = 'App';
+export default App;
