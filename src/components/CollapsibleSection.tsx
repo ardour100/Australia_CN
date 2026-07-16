@@ -1,18 +1,27 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
+import BookImage from './BookImage';
 
 interface CollapsibleSectionProps {
   title: string;
   content: string;
 }
 
-const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({ title, content }) => {
-  // Each section has its own independent state
+/**
+ * Renders a collapsible markdown section within a chapter page.
+ *
+ * Wrapped in React.memo because CollapsibleSection instances are rendered
+ * many times across chapter pages. When the parent Book component re-renders
+ * (e.g. on every page flip or drag move), props `title` and `content` —
+ * both primitive strings — remain referentially identical. React.memo skips
+ * the re-render, avoiding expensive ReactMarkdown reprocessing.
+ */
+const CollapsibleSection: React.FC<CollapsibleSectionProps> = React.memo(function CollapsibleSection({ title, content }) {
   const [isExpanded, setIsExpanded] = useState(false);
 
-  const toggleExpanded = () => {
+  const toggleExpanded = useCallback(() => {
     setIsExpanded(prev => !prev);
-  };
+  }, []);
 
   return (
     <div className="collapsible-section">
@@ -20,6 +29,15 @@ const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({ title, content 
         className="section-header"
         onClick={toggleExpanded}
         style={{ cursor: 'pointer' }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggleExpanded();
+          }
+        }}
+        role="button"
+        tabIndex={0}
+        aria-expanded={isExpanded}
       >
         <span className="collapse-icon">{isExpanded ? '▼' : '▶'}</span>
         <h3>{title}</h3>
@@ -27,14 +45,7 @@ const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({ title, content 
       {isExpanded && (
         <div className="section-content markdown-content">
           <ReactMarkdown
-            components={{
-              img: ({ node, ...props }) => (
-                <img
-                  {...props}
-                  style={{ width: "380px", height: "200px", objectFit: "cover" }}
-                />
-              ),
-            }}
+            components={{ img: BookImage }}
           >
             {content}
           </ReactMarkdown>
@@ -42,6 +53,8 @@ const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({ title, content 
       )}
     </div>
   );
-};
+});
+
+CollapsibleSection.displayName = 'CollapsibleSection';
 
 export default CollapsibleSection;
